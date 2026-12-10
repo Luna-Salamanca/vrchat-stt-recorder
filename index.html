@@ -103,7 +103,7 @@ audio{width:100%;height:40px}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script>
 {
-// kind: read = known words (txt holds them), noise = nobody talks (empty txt), free = transcribed later (no txt)
+// kind: read = known words (txt holds them), free = transcribed later (no txt)
 const READ = [
   "Oye, ¿alguien sabe cómo se llama este mundo? Está bien chido.",
   "No manches, se me fue el internet otra vez, ¿me escuchan?",
@@ -136,11 +136,6 @@ const READ = [
   "Sí.",
   "No sé.",
 ];
-const NOISE = [
-  "Silencio: no hables. Deja el micrófono abierto unos 10 segundos.",
-  "Pon música o el juego de fondo, sin hablar, unos 10 segundos.",
-  "Escribe en el teclado o muévete, sin hablar, unos 10 segundos.",
-];
 const FREE = [
   "Habla libremente: cuenta qué hiciste hoy (unos 15 segundos).",
   "Habla libremente: describe tu avatar o tu mundo favorito.",
@@ -148,10 +143,9 @@ const FREE = [
 ];
 const items = [
   ...READ.map(t => ({kind: "read", text: t})),
-  ...NOISE.map(t => ({kind: "noise", text: t})),
   ...FREE.map(t => ({kind: "free", text: t})),
 ];
-const KIND = {read: "Lee esta frase", noise: "Solo ruido, no hables", free: "Habla libremente"};
+const KIND = {read: "Lee esta frase", free: "Habla libremente"};
 const MAX_SECS = 20, RATE = 16000;
 // ponytail: recordings live in memory only; add IndexedDB if friends lose takes by closing the tab
 const takes = new Map(); // index -> Blob (16 kHz mono 16-bit WAV)
@@ -262,7 +256,7 @@ async function zipped() {
     const it = items[i], n = String(i + 1).padStart(4, "0");
     const dir = it.kind === "free" ? "free" : "local_es";
     z.file(`${dir}/${n}.wav`, blob);
-    if (it.kind !== "free") z.file(`${dir}/${n}.txt`, it.kind === "read" ? it.text : "");
+    if (it.kind === "read") z.file(`${dir}/${n}.txt`, it.text);
   }
   z.file("info.txt", `${who}\n${navigator.userAgent}\n${new Date().toLocaleString()}\n`);
   return {who, blob: await z.generateAsync({type: "blob", compression: "DEFLATE"})};
