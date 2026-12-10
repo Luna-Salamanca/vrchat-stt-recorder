@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grabadora de frases</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* shadcn/ui look (new-york, zinc), in plain CSS: one static file, no build step.
+   Recording red is the only colour, and only while recording. */
+:root{color-scheme:light dark;
+--background:light-dark(#ffffff,#09090b);--foreground:light-dark(#09090b,#fafafa);
+--card:light-dark(#ffffff,#18181b);--muted:light-dark(#f4f4f5,#27272a);--muted-foreground:light-dark(#71717a,#a1a1aa);
+--border:light-dark(#e4e4e7,rgb(255 255 255/.1));--input:light-dark(#e4e4e7,rgb(255 255 255/.15));
+--primary:light-dark(#18181b,#e4e4e7);--primary-foreground:light-dark(#fafafa,#18181b);
+--accent:light-dark(#f4f4f5,#27272a);--ring:light-dark(#a1a1aa,#71717a);--destructive:light-dark(#dc2626,#f87171);
+--radius:10px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--background);color:var(--foreground);font:16px/1.5 Geist,ui-sans-serif,system-ui,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:672px;margin:0 auto;padding:40px 16px 64px;display:grid;gap:16px}
+h1{color:var(--foreground);font-size:30px;line-height:1.2;font-weight:600;letter-spacing:-.02em;margin:0}
+p{margin:0}
+.lead{color:var(--muted-foreground);display:grid;gap:8px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:calc(var(--radius) + 4px);padding:24px;display:grid;gap:16px;box-shadow:0 1px 2px rgb(0 0 0/.05)}
+.title{font-weight:600;line-height:1}
+.desc,.dim,.time{font-size:14px;color:var(--muted-foreground)}
+.head{display:grid;gap:6px}
+.say{font-size:clamp(22px,4.5vw,28px);line-height:1.3;font-weight:600;letter-spacing:-.01em;min-height:2.6em}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+label{font-size:14px;font-weight:500}
+.field{display:grid;gap:8px}
+button{font:inherit;font-size:14px;font-weight:500;height:36px;padding:0 16px;border-radius:calc(var(--radius) - 2px);border:1px solid var(--input);background:var(--background);color:var(--foreground);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;box-shadow:0 1px 2px rgb(0 0 0/.05);transition:background-color .15s,color .15s,box-shadow .15s}
+button:hover:not(:disabled){background:var(--accent)}
+button:disabled{opacity:.5;pointer-events:none}
+button:focus-visible,input:focus-visible{outline:none;border-color:var(--ring);box-shadow:0 0 0 3px color-mix(in srgb,var(--ring) 50%,transparent)}
+.lg{height:40px;padding:0 24px}
+.primary{background:var(--primary);color:var(--primary-foreground);border-color:transparent}
+.primary:hover:not(:disabled){background:color-mix(in srgb,var(--primary) 90%,transparent)}
+.icon{width:36px;padding:0}
+svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#rec{min-width:168px}
+#rec svg{fill:var(--destructive);stroke:none}
+#rec.on{background:var(--destructive);color:#fff}
+#rec.on svg{fill:#fff}
+#send:not([hidden])+#zip{background:var(--background);color:var(--foreground);border-color:var(--input)}
+.meter{height:8px;background:color-mix(in srgb,var(--primary) 20%,transparent);border-radius:999px;overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:var(--primary);transition:width .08s linear}
+.time{font-variant-numeric:tabular-nums;margin-left:auto}
+.dots{display:flex;flex-wrap:wrap;gap:6px}
+.dots button{height:32px;min-width:32px;padding:0 8px;font-size:12px;font-variant-numeric:tabular-nums;box-shadow:none}
+.dots .done{background:var(--muted);border-color:transparent}
+.dots .cur{border-color:var(--foreground)}
+input{font:inherit;font-size:16px;height:40px;padding:0 12px;border-radius:calc(var(--radius) - 2px);border:1px solid var(--input);background:transparent;color:var(--foreground);width:100%;max-width:320px;box-shadow:0 1px 2px rgb(0 0 0/.05);transition:box-shadow .15s,border-color .15s}
+input::placeholder{color:var(--muted-foreground)}
+audio{width:100%;height:40px}
+.warn{color:var(--destructive)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header class="lead">
+  <h1>Grabadora de frases</h1>
+  <p>Ayúdame a probar qué programa entiende mejor el español de VRChat y Discord. Lee cada frase como la dirías normalmente, con tu acento y a tu ritmo. Si te equivocas, vuelve a grabarla.</p>
+  <p class="dim">Nada se sube a internet hasta que tú lo envías. No cierres la pestaña antes de enviar o descargar.</p>
+</header>
+
+<section class="card">
+  <div class="field">
+    <label for="who">Tu nombre o apodo</label>
+    <input id="who" autocomplete="nickname" placeholder="Opcional">
+  </div>
+</section>
+
+<section class="card" id="booth">
+  <div class="head">
+    <div class="desc" id="kind"></div>
+    <div class="say" id="say"></div>
+  </div>
+  <div class="row">
+    <button id="prev" class="icon" aria-label="Anterior"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
+    <button id="rec" class="primary lg"></button>
+    <button id="next" class="icon" aria-label="Siguiente"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
+    <span class="time" id="time"></span>
+  </div>
+  <div class="meter"><i id="lvl"></i></div>
+  <audio id="play" controls hidden></audio>
+  <div class="dots" id="dots"></div>
+</section>
+
+<section class="card">
+  <div class="head">
+    <div class="title">Enviar</div>
+    <p class="desc" id="sum"></p>
+  </div>
+  <div class="row"><button id="send" class="primary lg" disabled hidden>Enviar</button><button id="zip" class="primary lg" disabled>Descargar zip</button></div>
+  <p class="desc" id="how">Luego mándame el zip por Discord.</p>
+</section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+{
+// kind: read = known words (txt holds them), noise = nobody talks (empty txt), free = transcribed later (no txt)
+const READ = [
+  "Oye, ¿alguien sabe cómo se llama este mundo? Está bien chido.",
+  "No manches, se me fue el internet otra vez, ¿me escuchan?",
+  "Ahorita vengo, voy por un vaso de agua, no se vayan.",
+  "¿Cuántos años tienes? Yo cumplo veintitrés el próximo mes.",
+  "Güey, tu avatar está bien padre, ¿dónde lo compraste?",
+  "Vamos al mundo de la playa, el que tiene la casa grande.",
+  "Me salió un error de no sé qué, tuve que reiniciar el juego.",
+  "Neta, no le entendí nada a lo que dijo, ¿lo puedes repetir?",
+  "Son las once y media y mañana entro a trabajar a las siete, ya me voy a dormir.",
+  "Pásame el link del Discord, porfa, que no lo encuentro.",
+  "¿Quién tiene el micrófono abierto? Se escucha un ruido bien feo.",
+  "Está bien difícil este juego, llevo como tres horas y no paso el nivel.",
+  "Órale, ¿de verdad eres de Monterrey? Mi primo vive allá.",
+  "Ponle mute a la música un ratito, que no te escucho.",
+  "Te mando la invitación, acéptala rápido antes de que se llene.",
+  "Me costó como mil quinientos pesos, pero valió la pena.",
+  "¿Qué onda con ese tipo? Nomás anda gritando todo el rato.",
+  "A ver, a ver, todos callados, que ya va a empezar el karaoke.",
+  "Ya merito llego, nada más dame dos minutos.",
+  "Gracias por invitarme, estuvo bien divertido, nos vemos el sábado.",
+  "¿Me puedes agregar de amigo? Me llamo Kiwi, con k.",
+  "Qué pena, no sabía que estabas hablando, perdón.",
+  "Ese mapa da mucho miedo, mejor vamos todos juntos.",
+  "Oigan, ¿alguien quiere jugar a las escondidas en el mundo del hotel?",
+  "Sí, sí, ya te escuché, no tienes que gritar.",
+  "Y luego, ¿qué pasó?",
+  "Gracias.",
+  "Adiós, cuídense mucho.",
+  "Sí.",
+  "No sé.",
+];
+const NOISE = [
+  "Silencio: no hables. Deja el micrófono abierto unos 10 segundos.",
+  "Pon música o el juego de fondo, sin hablar, unos 10 segundos.",
+  "Escribe en el teclado o muévete, sin hablar, unos 10 segundos.",
+];
+const FREE = [
+  "Habla libremente: cuenta qué hiciste hoy (unos 15 segundos).",
+  "Habla libremente: describe tu avatar o tu mundo favorito.",
+  "Habla libremente: cuenta algo chistoso que te pasó en VRChat o en un juego.",
+];
+const items = [
+  ...READ.map(t => ({kind: "read", text: t})),
+  ...NOISE.map(t => ({kind: "noise", text: t})),
+  ...FREE.map(t => ({kind: "free", text: t})),
+];
+const KIND = {read: "Lee esta frase", noise: "Solo ruido, no hables", free: "Habla libremente"};
+const MAX_SECS = 20, RATE = 16000;
+// ponytail: recordings live in memory only; add IndexedDB if friends lose takes by closing the tab
+const takes = new Map(); // index -> Blob (16 kHz mono 16-bit WAV)
+let cur = 0, stream = null, ctx = null, node = null, chunks = [], started = 0, timer = 0;
+
+const $ = id => document.getElementById(id);
+const DOT = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/></svg>';
+const SQUARE = '<svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2"/></svg>';
+function recLabel(text, icon) {
+  $("rec").innerHTML = icon;
+  $("rec").append(text);
+}
+
+function show() {
+  const it = items[cur];
+  $("kind").textContent = `${KIND[it.kind]} · ${cur + 1} de ${items.length}`;
+  $("say").textContent = it.text;
+  $("prev").disabled = cur === 0;
+  $("next").disabled = cur === items.length - 1;
+  const t = takes.get(cur);
+  $("play").hidden = !t;
+  if (t) $("play").src = URL.createObjectURL(t);
+  recLabel(t ? "Grabar otra vez" : "Grabar", DOT);
+  $("dots").innerHTML = items.map((_, i) =>
+    `<button data-i="${i}" class="${takes.has(i) ? "done" : ""} ${i === cur ? "cur" : ""}">${i + 1}</button>`).join("");
+  const bytes = [...takes.values()].reduce((s, b) => s + b.size, 0);
+  $("sum").textContent = `${takes.size} de ${items.length} grabadas · ${(bytes / 1e6).toFixed(1)} MB`;
+  $("zip").disabled = takes.size === 0;
+  $("send").disabled = takes.size === 0;
+}
+
+async function start() {
+  try {
+    // Raw microphone: the browser's own noise suppression would hide what the app has to cope with.
+    stream ??= await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1}});
+  } catch (e) {
+    $("say").innerHTML = `<span class="warn">No se pudo abrir el micrófono. Revisa el permiso del navegador y recarga la página.</span>`;
+    return;
+  }
+  ctx = new AudioContext();
+  const src = ctx.createMediaStreamSource(stream);
+  // ponytail: ScriptProcessorNode is deprecated but works everywhere; AudioWorklet if browsers drop it
+  node = ctx.createScriptProcessor(4096, 1, 1);
+  chunks = [];
+  node.onaudioprocess = e => {
+    const d = e.inputBuffer.getChannelData(0);
+    chunks.push(new Float32Array(d));
+    let peak = 0;
+    for (const v of d) peak = Math.max(peak, Math.abs(v));
+    $("lvl").style.width = `${Math.min(100, peak * 140)}%`;
+  };
+  src.connect(node);
+  node.connect(ctx.destination);
+  started = performance.now();
+  recLabel("Parar", SQUARE);
+  $("rec").classList.add("on");
+  timer = setInterval(() => {
+    const s = (performance.now() - started) / 1000;
+    $("time").textContent = `${s.toFixed(1)} s`;
+    if (s >= MAX_SECS) stop();
+  }, 100);
+}
+
+async function stop() {
+  clearInterval(timer);
+  node.disconnect();
+  const rate = ctx.sampleRate;
+  await ctx.close();
+  node = null;
+  $("rec").classList.remove("on");
+  $("lvl").style.width = "0";
+  $("time").textContent = "";
+  const len = chunks.reduce((s, c) => s + c.length, 0);
+  if (len < rate * 0.3) { show(); return; } // a stray click, not a take
+  const buf = new AudioBuffer({length: len, numberOfChannels: 1, sampleRate: rate});
+  let at = 0;
+  for (const c of chunks) { buf.copyToChannel(c, 0, at); at += c.length; }
+  // The browser's own resampler, with proper filtering, down to the 16 kHz the app uses.
+  const off = new OfflineAudioContext(1, Math.ceil(len * RATE / rate), RATE);
+  const s = off.createBufferSource();
+  s.buffer = buf;
+  s.connect(off.destination);
+  s.start();
+  takes.set(cur, wav((await off.startRendering()).getChannelData(0)));
+  if (cur < items.length - 1 && items[cur].kind === "read") cur++;
+  show();
+}
+
+function wav(f) {
+  const b = new DataView(new ArrayBuffer(44 + f.length * 2));
+  const str = (o, t) => [...t].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0)));
+  str(0, "RIFF"); b.setUint32(4, 36 + f.length * 2, true); str(8, "WAVEfmt ");
+  b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true);
+  b.setUint32(24, RATE, true); b.setUint32(28, RATE * 2, true); b.setUint16(32, 2, true); b.setUint16(34, 16, true);
+  str(36, "data"); b.setUint32(40, f.length * 2, true);
+  f.forEach((v, i) => b.setInt16(44 + i * 2, Math.max(-1, Math.min(1, v)) * 0x7fff, true));
+  return new Blob([b], {type: "audio/wav"});
+}
+
+// The webhook comes after # in the link you hand out, never in this file: a webhook
+// committed to a public repo is found by GitHub's secret scanning and revoked.
+const HOOK = /^#https:\/\/(\w+\.)?discord(app)?\.com\/api\/webhooks\/\d+\/[\w-]+$/.test(location.hash) ? location.hash.slice(1) : "";
+
+async function zipped() {
+  const z = new JSZip();
+  const who = $("who").value.trim().replace(/[^\p{L}\p{N}_-]+/gu, "_") || "anon";
+  for (const [i, blob] of takes) {
+    const it = items[i], n = String(i + 1).padStart(4, "0");
+    const dir = it.kind === "free" ? "free" : "local_es";
+    z.file(`${dir}/${n}.wav`, blob);
+    if (it.kind !== "free") z.file(`${dir}/${n}.txt`, it.kind === "read" ? it.text : "");
+  }
+  z.file("info.txt", `${who}\n${navigator.userAgent}\n${new Date().toLocaleString()}\n`);
+  return {who, blob: await z.generateAsync({type: "blob", compression: "DEFLATE"})};
+}
+
+async function download() {
+  $("zip").disabled = true;
+  const {who, blob} = await zipped();
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `grabaciones-${who}.zip`;
+  a.click();
+  $("zip").disabled = false;
+}
+
+async function send() {
+  $("send").disabled = true;
+  $("how").textContent = "Enviando…";
+  try {
+    const {who, blob} = await zipped();
+    const form = new FormData();
+    form.append("payload_json", JSON.stringify({content: `Grabaciones de ${who}: ${takes.size} de ${items.length}`, allowed_mentions: {parse: []}}));
+    form.append("files[0]", blob, `grabaciones-${who}.zip`);
+    const r = await fetch(HOOK, {method: "POST", body: form});
+    if (!r.ok) throw new Error(`${r.status} ${await r.text()}`);
+    $("how").textContent = "Enviado, gracias. Ya puedes cerrar la página.";
+    takes.clear();
+    show();
+  } catch (e) {
+    $("how").textContent = `No se pudo enviar (${e.message}). Descarga el zip y mándamelo por Discord.`;
+    $("send").disabled = false;
+  }
+}
+
+$("rec").onclick = () => node ? stop() : start();
+$("prev").onclick = () => { if (!node && cur > 0) { cur--; show(); } };
+$("next").onclick = () => { if (!node && cur < items.length - 1) { cur++; show(); } };
+$("dots").onclick = e => { const i = e.target.dataset?.i; if (i !== undefined && !node) { cur = +i; show(); } };
+$("zip").onclick = download;
+$("send").onclick = send;
+if (HOOK) {
+  $("send").hidden = false;
+  $("how").textContent = "Enviar me manda las grabaciones directo a mí. Si falla, descarga el zip y mándamelo por Discord.";
+}
+addEventListener("beforeunload", e => { if (takes.size) e.preventDefault(); });
+show();
+}
+</script>
+</body>
+</html>
