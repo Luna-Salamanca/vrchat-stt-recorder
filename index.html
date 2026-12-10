@@ -161,13 +161,15 @@ function recLabel(text, icon) {
 
 function show() {
   const it = items[cur];
+  $("kind").classList.remove("warn");
   $("kind").textContent = `${KIND[it.kind]} · ${cur + 1} de ${items.length}`;
   $("say").textContent = it.text;
   $("prev").disabled = cur === 0;
   $("next").disabled = cur === items.length - 1;
   const t = takes.get(cur);
   $("play").hidden = !t;
-  if (t) $("play").src = URL.createObjectURL(t);
+  if ($("play").src) URL.revokeObjectURL($("play").src);
+  $("play").src = t ? URL.createObjectURL(t) : "";
   recLabel(t ? "Grabar otra vez" : "Grabar", DOT);
   $("dots").innerHTML = items.map((_, i) =>
     `<button data-i="${i}" class="${takes.has(i) ? "done" : ""} ${i === cur ? "cur" : ""}">${i + 1}</button>`).join("");
@@ -182,7 +184,8 @@ async function start() {
     // Raw microphone: the browser's own noise suppression would hide what the app has to cope with.
     stream ??= await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1}});
   } catch (e) {
-    $("say").innerHTML = `<span class="warn">No se pudo abrir el micrófono. Revisa el permiso del navegador y recarga la página.</span>`;
+    $("kind").textContent = "No se pudo abrir el micrófono. Revisa el permiso del navegador y recarga la página.";
+    $("kind").classList.add("warn");
     return;
   }
   ctx = new AudioContext();
@@ -211,6 +214,9 @@ async function start() {
 
 async function stop() {
   clearInterval(timer);
+  // The take is saved where it was recorded, and no new one starts until it is.
+  const i = cur;
+  $("rec").disabled = true;
   node.disconnect();
   const rate = ctx.sampleRate;
   await ctx.close();
@@ -219,7 +225,7 @@ async function stop() {
   $("lvl").style.width = "0";
   $("time").textContent = "";
   const len = chunks.reduce((s, c) => s + c.length, 0);
-  if (len < rate * 0.3) { show(); return; } // a stray click, not a take
+  if (len < rate * 0.3) { $("rec").disabled = false; show(); return; } // a stray click, not a take
   const buf = new AudioBuffer({length: len, numberOfChannels: 1, sampleRate: rate});
   let at = 0;
   for (const c of chunks) { buf.copyToChannel(c, 0, at); at += c.length; }
@@ -229,8 +235,9 @@ async function stop() {
   s.buffer = buf;
   s.connect(off.destination);
   s.start();
-  takes.set(cur, wav((await off.startRendering()).getChannelData(0)));
-  if (cur < items.length - 1 && items[cur].kind === "read") cur++;
+  takes.set(i, wav((await off.startRendering()).getChannelData(0)));
+  $("rec").disabled = false;
+  if (cur === i && i < items.length - 1 && items[i].kind === "read") cur++;
   show();
 }
 
@@ -269,6 +276,7 @@ async function download() {
   a.href = URL.createObjectURL(blob);
   a.download = `grabaciones-${who}.zip`;
   a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   $("zip").disabled = false;
 }
 
